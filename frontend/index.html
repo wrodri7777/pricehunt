@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PriceHunt — Compare & Save</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#0f172a" />
+<style>
+  :root {
+    --bg:#0f172a; --card:#1e293b; --accent:#38bdf8;
+    --good:#22c55e; --text:#e2e8f0; --muted:#94a3b8; --warn:#f59e0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:16px;max-width:760px;margin:0 auto}
+  header{text-align:center;padding:24px 0 12px}
+  header h1{font-size:1.6rem}
+  header h1 span{color:var(--accent)}
+  header p{color:var(--muted);font-size:.8rem;margin-top:4px}
+
+  .tabs{display:flex;gap:6px;margin:16px 0;background:var(--card);padding:4px;border-radius:12px}
+  .tab{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font-weight:600;font-size:.85rem;border-radius:8px;cursor:pointer}
+  .tab.active{background:var(--accent);color:#0f172a}
+
+  .search-bar{display:flex;gap:8px;margin:8px 0 16px}
+  .search-bar input{flex:1;padding:12px 16px;border-radius:12px;border:1px solid #334155;background:var(--card);color:var(--text);font-size:1rem;outline:none}
+  .search-bar input:focus{border-color:var(--accent)}
+  .search-bar button{padding:12px 20px;border-radius:12px;border:none;background:var(--accent);color:#0f172a;font-weight:700;cursor:pointer}
+
+  .product-card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid #334155}
+  .product-card h3{font-size:1rem;margin-bottom:4px}
+  .product-card .meta{color:var(--muted);font-size:.75rem;margin-bottom:12px}
+
+  .store-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #334155;gap:12px}
+  .store-row:first-of-type{border-top:none}
+  .store-name{font-weight:600;font-size:.9rem}
+  .store-ship{color:var(--muted);font-size:.7rem}
+  .price-wrap{display:flex;align-items:center;gap:10px}
+  .price{font-size:1.1rem;font-weight:700}
+  .price.best{color:var(--good)}
+  .best-tag{font-size:.6rem;background:var(--good);color:#0f172a;padding:2px 6px;border-radius:4px;font-weight:700;margin-left:4px}
+  .buy-btn{padding:8px 14px;border-radius:10px;border:none;background:var(--accent);color:#0f172a;font-weight:700;font-size:.8rem;cursor:pointer}
+  .alert-btn{padding:6px 10px;border-radius:8px;border:1px solid var(--warn);background:transparent;color:var(--warn);font-size:.7rem;cursor:pointer;font-weight:600}
+
+  .chart-wrap{margin-top:12px;padding:12px;background:#0b1220;border-radius:12px}
+  .chart-title{font-size:.75rem;color:var(--muted);margin-bottom:6px}
+
+  /* Dashboard */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);padding:16px;border-radius:12px;border:1px solid #334155}
+  .stat .label{color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.5px}
+  .stat .value{font-size:1.5rem;font-weight:700;margin-top:4px;color:var(--good)}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.8rem}
+  .bar-label{width:80px;color:var(--muted)}
+  .bar-track{flex:1;height:10px;background:#0b1220;border-radius:5px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--good));border-radius:5px}
+
+  .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:.9rem}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--good);color:#0f172a;padding:12px 22px;border-radius:12px;font-weight:600;font-size:.85rem;transition:transform .3s;z-index:100}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  .footer{text-align:center;color:var(--muted);font-size:.7rem;padding:24px 0 12px;line-height:1.5}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Price<span>Hunt</span> 🔍</h1>
+  <p>Compare prices across stores. Buy the cheapest.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="shop" onclick="switchTab('shop')">🛒 Shop</button>
+  <button class="tab" data-tab="dash" onclick="switchTab('dash')">💰 Dashboard</button>
+</div>
+
+<!-- ============ SHOP TAB ============ -->
+<div id="shop-tab">
+  <div class="search-bar">
+    <input id="q" placeholder="Search (e.g. headphones, vacuum)..." onkeypress="if(event.key==='Enter')loadProducts()" />
+    <button onclick="loadProducts()">Search</button>
+  </div>
+  <div id="results"></div>
+</div>
+
+<!-- ============ DASHBOARD TAB ============ -->
+<div id="dash-tab" class="hidden">
+  <div class="stat-grid">
+    <div class="stat"><div class="label">Total Commission</div><div class="value" id="d-total">$0.00</div></div>
+    <div class="stat"><div class="label">Conversions</div><div class="value" id="d-count">0</div></div>
+  </div>
+  <div class="product-card">
+    <h3 style="margin-bottom:12px">Last 7 days</h3>
+    <div id="d-chart"></div>
+  </div>
+  <div class="product-card">
+    <h3 style="margin-bottom:12px">By store</h3>
+    <div id="d-stores"></div>
+  </div>
+</div>
+
+<div class="footer">
+  Demo prototype · <a href="#" style="color:var(--accent)" onclick="simulateSale();return false">simulate a sale</a><br/>
+  Affiliate disclosure: we may earn a commission on purchases.
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = "http://localhost:3001/api";
+let activeTab = "shop";
+
+/* ---------- TABS ---------- */
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  document.getElementById("shop-tab").classList.toggle("hidden", tab !== "shop");
+  document.getElementById("dash-tab").classList.toggle("hidden", tab !== "dash");
+  if (tab === "dash") loadDashboard();
+}
+
+/* ---------- PRODUCTS ---------- */
+async function loadProducts() {
+  const q = document.getElementById("q").value.trim();
+  const el = document.getElementById("results");
+  el.innerHTML = `<div class="empty">Loading…</div>`;
+  try {
+    const res = await fetch(`${API}/products?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    renderProducts(data.items);
+  } catch (e) {
+    el.innerHTML = `<div class="empty">API offline. Start backend: <code>cd backend && npm start</code></div>`;
+  }
+}
+
+function renderProducts(items) {
+  const el = document.getElementById("results");
+  if (!items.length) {
+    el.innerHTML = `<div class="empty">No products. Try "headphones" or "vacuum".</div>`;
+    return;
+  }
+  el.innerHTML = items.map(p => {
+    const rows = p.stores.map(s => `
+      <div class="store-row">
+        <div>
+          <div class="store-name">${s.store}${s.price === p.bestPrice ? '<span class="best-tag">BEST</span>' : ""}</div>
+          <div class="store-ship">${s.shipping}</div>
+        </div>
+        <div class="price-wrap">
+          <span class="price ${s.price === p.bestPrice ? "best" : ""}">$${s.price.toFixed(2)}</span>
+          <button class="alert-btn" onclick="createAlert(${p.id}, ${s.price})">🔔</button>
+          <button class="buy-btn" onclick="goBuy(${p.id}, '${s.store}')">Buy</button>
+        </div>
+      </div>`).join("");
+
+    return `
+      <div class="product-card">
+        <h3>${p.name}</h3>
+        <div class="meta">${p.brand} · ${p.category}</div>
+        ${rows}
+        <div class="chart-wrap">
+          <div class="chart-title">Price trend (7 days)</div>
+          <svg id="chart-${p.id}" width="100%" height="60"></svg>
+        </div>
+      </div>`;
+  }).join("");
+
+  // Load history for each chart
+  for (const p of items) drawHistory(p.id);
+}
+
+/* ---------- PRICE HISTORY CHART (SVG, no library) ---------- */
+async function drawHistory(productId) {
+  try {
+    const res = await fetch(`${API}/history/${productId}`);
+    const { points } = await res.json();
+    const svg = document.getElementById(`chart-${productId}`);
+    if (!svg) return;
+    if (!points.length) { svg.innerHTML = `<text x="10" y="35" fill="#94a3b8" font-size="10">no data yet</text>`; return; }
+
+    const W = svg.clientWidth || 600, H = 60, PAD = 4;
+    const prices = points.map(p => p.price);
+    const min = Math.min(...prices), max = Math.max(...prices);
+    const range = max - min || 1;
+    const step = (W - PAD * 2) / Math.max(points.length - 1, 1);
+
+    const coords = points.map((p, i) => {
+      const x = PAD + i * step;
+      const y = H - PAD - ((p.price - min) / range) * (H - PAD * 2);
+      return `${x},${y}`;
+    }).join(" ");
+
+    svg.innerHTML = `
+      <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${coords}" />
+      <circle cx="${PAD}" cy="${H - PAD - ((prices[0] - min) / range) * (H - PAD * 2)}" r="2.5" fill="#22c55e" />
+      <circle cx="${W - PAD}" cy="${H - PAD - ((prices[prices.length - 1] - min) / range) * (H - PAD * 2)}" r="2.5" fill="#38bdf8" />
+      <text x="${PAD}" y="10" fill="#94a3b8" font-size="9">$${min.toFixed(0)}–$${max.toFixed(0)}</text>
+    `;
+  } catch {}
+}
+
+/* ---------- AFFILIATE REDIRECT ---------- */
+async function goBuy(productId, store) {
+  try {
+    const res = await fetch(`${API}/go/${productId}/${encodeURIComponent(store)}`);
+    const { redirect, clickId } = await res.json();
+    showToast(`Redirecting to ${store}… (click ${clickId.slice(0, 8)})`);
+    // In production: window.open(redirect, "_blank");
+    console.log("[AFFILIATE]", { store, redirect, clickId });
+  } catch {
+    showToast("API offline — could not redirect");
+  }
+}
+
+/* ---------- ALERTS ---------- */
+async function createAlert(productId, currentPrice) {
+  const email = prompt("Email for price-drop alert:");
+  if (!email) return;
+  const target = prompt(`Target price (current $${currentPrice.toFixed(2)}):`, (currentPrice * 0.9).toFixed(2));
+  if (!target) return;
+  try {
+    await fetch(`${API}/alerts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, productId, targetPrice: Number(target) }),
+    });
+    showToast(`Alert set: notify ${email} under $${Number(target).toFixed(2)}`);
+  } catch {
+    showToast("API offline — alert not saved");
+  }
+}
+
+/* ---------- DASHBOARD ---------- */
+async function loadDashboard() {
+  try {
+    const res = await fetch(`${API}/commissions`);
+    const d = await res.json();
+    document.getElementById("d-total").textContent = `$${d.total.toFixed(2)}`;
+    document.getElementById("d-count").textContent = d.count;
+
+    // 7-day bar chart
+    const max = Math.max(...d.series.map(s => s.revenue), 1);
+    document.getElementById("d-chart").innerHTML = d.series.map(s => `
+      <div class="bar-row">
+        <span class="bar-label">${s.date.slice(5)}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(s.revenue / max) * 100}%"></div></div>
+        <span style="width:55px;text-align:right">$${s.revenue.toFixed(2)}</span>
+      </div>`).join("");
+
+    // By store
+    const storeEntries = Object.entries(d.byStore);
+    if (!storeEntries.length) {
+      document.getElementById("d-stores").innerHTML = `<div class="empty">No commissions yet. Click "Buy" then "simulate a sale".</div>`;
+    } else {
+      const sMax = Math.max(...storeEntries.map(([, v]) => v), 1);
+      document.getElementById("d-stores").innerHTML = storeEntries.map(([store, v]) => `
+        <div class="bar-row">
+          <span class="bar-label">${store}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${(v / sMax) * 100}%"></div></div>
+          <span style="width:55px;text-align:right">$${v.toFixed(2)}</span>
+        </div>`).join("");
+    }
+  } catch {
+    document.getElementById("d-total").textContent = "offline";
+  }
+}
+
+/* ---------- SIMULATE SALE (for demo) ---------- */
+async function simulateSale() {
+  // Create a click, then postback — mimics what an affiliate network does
+  const store = ["Amazon", "Walmart", "Target", "Best Buy"][Math.floor(Math.random() * 4)];
+  const go = await fetch(`${API}/go/1/${encodeURIComponent(store)}`).then(r => r.json());
+  const amount = (100 + Math.random() * 300).toFixed(2);
+  await fetch(`${API}/postback?clickId=${go.clickId}&amount=${amount}&store=${encodeURIComponent(store)}`);
+  showToast(`Sale simulated: $${amount} at ${store} → commission added`);
+  if (activeTab === "dash") loadDashboard();
+}
+
+/* ---------- TOAST ---------- */
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove("show"), 3000);
+}
+
+/* ---------- INIT ---------- */
+loadProducts();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+</script>
+</body>
+</html>
