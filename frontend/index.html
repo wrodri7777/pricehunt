@@ -27,9 +27,95 @@
   .search-bar input:focus{border-color:var(--accent)}
   .search-bar button{padding:12px 20px;border-radius:12px;border:none;background:var(--accent);color:#0f172a;font-weight:700;cursor:pointer}
 
-  .product-card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid #334155}
-  .product-card h3{font-size:1rem;margin-bottom:4px}
-  .product-card .meta{color:var(--muted);font-size:.75rem;margin-bottom:12px}
+    /* New Grid Layout for Cards */
+  #results {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 600px) {
+    #results { grid-template-columns: 1fr 1fr; }
+  }
+
+  .product-card {
+    background: var(--card); 
+    border-radius: 16px; 
+    overflow: hidden;
+    border: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .product-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background: #0b1220;
+  }
+
+  .product-info {
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .product-card h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .product-card .brand { color: var(--accent); font-size: 0.75rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;}
+  .product-card .desc { color: var(--muted); font-size: 0.8rem; margin-bottom: 16px; flex: 1; }
+  
+  .price-section { margin-top: auto; }
+  .best-price-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
+  .best-price-label { font-size: 0.8rem; color: var(--muted); }
+  .best-price-val { font-size: 1.4rem; font-weight: 800; color: var(--good); }
+  
+  .store-list { border-top: 1px solid #334155; padding-top: 8px; }
+  .store-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 0.8rem; }  
+
+/* New Grid Layout for Cards */
+  #results {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 600px) {
+    #results { grid-template-columns: 1fr 1fr; }
+  }
+
+  .product-card {
+    background: var(--card); 
+    border-radius: 16px; 
+    overflow: hidden;
+    border: 1px solid #334155;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .product-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    background: #0b1220;
+  }
+
+  .product-info {
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .product-card h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .product-card .brand { color: var(--accent); font-size: 0.75rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;}
+  .product-card .desc { color: var(--muted); font-size: 0.8rem; margin-bottom: 16px; flex: 1; }
+  
+  .price-section { margin-top: auto; }
+  .best-price-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;}
+  .best-price-label { font-size: 0.8rem; color: var(--muted); }
+  .best-price-val { font-size: 1.4rem; font-weight: 800; color: var(--good); }
+  
+  .store-list { border-top: 1px solid #334155; padding-top: 8px; }
+  .store-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 0.8rem; }
 
   .store-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #334155;gap:12px}
   .store-row:first-of-type{border-top:none}
@@ -125,22 +211,69 @@ function switchTab(tab) {
 async function loadProducts() {
   const q = document.getElementById("q").value.trim();
   const el = document.getElementById("results");
-  el.innerHTML = `<div class="empty">Loading…</div>`;
+  
+  // Show a nice loading message
+  el.innerHTML = `<div class="empty" style="grid-column: 1 / -1;">Searching for best prices... (Server may take 30 seconds to wake up)</div>`;
+  
   try {
     const res = await fetch(`${API}/products?q=${encodeURIComponent(q)}`);
     const data = await res.json();
     renderProducts(data.items);
   } catch (e) {
-    el.innerHTML = `<div class="empty">API offline. Start backend: <code>cd backend && npm start</code></div>`;
+    el.innerHTML = `<div class="empty" style="grid-column: 1 / -1;">Server is waking up. Please refresh in 30 seconds.</div>`;
   }
 }
 
 function renderProducts(items) {
   const el = document.getElementById("results");
   if (!items.length) {
-    el.innerHTML = `<div class="empty">No products. Try "headphones" or "vacuum".</div>`;
+    el.innerHTML = `<div class="empty" style="grid-column: 1 / -1;">No products. Try "headphones" or "vacuum".</div>`;
     return;
   }
+  
+  el.innerHTML = items.map(p => {
+    // Only show the top 3 stores to keep the card clean
+    const topStores = p.stores.slice(0, 3);
+    
+    const rows = topStores.map(s => `
+      <div class="store-row">
+        <span style="color:var(--muted)">${s.store}</span>
+        <div class="price-wrap">
+          <span style="font-weight:700">$${s.price.toFixed(2)}</span>
+          <button class="buy-btn" onclick="goBuy(${p.id}, '${s.store}')" style="padding:4px 8px; font-size:0.7rem;">Buy</button>
+        </div>
+      </div>`).join("");
+
+    return `
+      <div class="product-card">
+        <img src="${p.imageUrl}" alt="${p.name}" class="product-image" loading="lazy" />
+        
+        <div class="product-info">
+          <div class="brand">${p.brand}</div>
+          <h3>${p.name}</h3>
+          <p class="desc">${p.description}</p>
+          
+          <div class="price-section">
+            <div class="best-price-row">
+              <span class="best-price-label">Best Price:</span>
+              <span class="best-price-val">$${p.bestPrice.toFixed(2)}</span>
+            </div>
+            <div class="store-list">
+              ${rows}
+            </div>
+          </div>
+          
+          <div class="chart-wrap" style="margin-top:12px; padding:8px;">
+            <div class="chart-title" style="font-size:0.65rem;">7-Day Trend</div>
+            <svg id="chart-${p.id}" width="100%" height="40"></svg>
+          </div>
+        </div>
+      </div>`;
+  }).join("");
+
+  // Load history for each chart
+  for (const p of items) drawHistory(p.id);
+}
   el.innerHTML = items.map(p => {
     const rows = p.stores.map(s => `
       <div class="store-row">

@@ -18,13 +18,59 @@ const db = {
   alerts: [],
 };
 
+
 /* ---- Catalog ---- */
 const CATALOG = [
-  { id:1, name:"Wireless Noise-Cancelling Headphones", brand:"SonicWave", category:"Electronics", base:245, stores:[{n:"Amazon",r:0.03},{n:"Walmart",r:0.02},{n:"Target",r:0.05},{n:"Best Buy",r:0.01}]},
-  { id:2, name:"4K Action Camera Pro", brand:"VistaCam", category:"Electronics", base:330, stores:[{n:"Amazon",r:0.03},{n:"Walmart",r:0.02},{n:"Best Buy",r:0.01}]},
-  { id:3, name:"Stainless Steel Coffee Maker", brand:"BrewCraft", category:"Home", base:82, stores:[{n:"Target",r:0.05},{n:"Amazon",r:0.03},{n:"Walmart",r:0.02}]},
-  { id:4, name:"Ultralight Running Shoes", brand:"TrailFire", category:"Apparel", base:122, stores:[{n:"Amazon",r:0.04},{n:"Target",r:0.05}]},
-  { id:5, name:"Smart Robot Vacuum", brand:"CleanBot", category:"Home", base:385, stores:[{n:"Amazon",r:0.03},{n:"Walmart",r:0.02},{n:"Best Buy",r:0.01}]},
+  { 
+    id: 1, 
+    name: "Wireless Noise-Cancelling Headphones", 
+    brand: "SonicWave", 
+    category: "Electronics", 
+    base: 245, 
+    imageUrl: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80",
+    description: "Industry-leading noise cancellation with 30-hour battery life.",
+    stores:[{n:"Amazon",r:0.03},{n:"Walmart",r:0.02},{n:"Target",r:0.05},{n:"Best Buy",r:0.01}]
+  },
+  { 
+    id: 2, 
+    name: "4K Action Camera Pro", 
+    brand: "VistaCam", 
+    category: "Electronics", 
+    base: 330, 
+    imageUrl: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=500&q=80",
+    description: "Waterproof 4K action camera with advanced stabilization.",
+    stores:[{n:"Amazon",r:0.03},{n:"Walmart",r:0.02},{n:"Best Buy",r:0.01}]
+  },
+  { 
+    id: 3, 
+    name: "Stainless Steel Coffee Maker", 
+    brand: "BrewCraft", 
+    category: "Home", 
+    base: 82, 
+    imageUrl: "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=500&q=80",
+    description: "Programmable drip coffee maker with thermal carafe.",
+    stores:[{n:"Target",r:0.05},{n:"Amazon",r:0.03},{n:"Walmart",r:0.02}]
+  },
+  { 
+    id: 4, 
+    name: "Ultralight Running Shoes", 
+    brand: "TrailFire", 
+    category: "Apparel", 
+    base: 122, 
+    imageUrl: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80",
+    description: "Breathable mesh running shoes with responsive cushioning.",
+    stores:[{n:"Amazon",r:0.04},{n:"Target",r:0.05}]
+  },
+  { 
+    id: 5, 
+    name: "Smart Robot Vacuum", 
+    brand: "CleanBot", 
+    category: "Home", 
+    base: 385, 
+    imageUrl: "https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?w=500&q=80",
+    description: "Wi-Fi connected robotic vacuum with smart mapping technology.",
+    stores:[{n:"Amazon",r:0.03},{n:"Walmart",r:0.02},{n:"Best Buy",r:0.01}]
+  },
 ];
 
 function jitter(seed, spread = 0.12) {
@@ -69,12 +115,24 @@ app.get("/api/history/:id", (req, res) => {
   res.json({ productId: prod?.id, points: prod ? getHistory(prod) : [] });
 });
 
-app.get("/api/go/:productId/:store", (req, res) => {
-  const clickId = "clk_" + crypto.randomBytes(4).toString("hex");
-  db.clicks.set(clickId, { productId: Number(req.params.productId),
-    store: decodeURIComponent(req.params.store), ts: Date.now() });
-  const store = decodeURIComponent(req.params.store);
-  res.json({ clickId, redirect: `https://www.${store.toLowerCase().replace(" ", "")}.com/?tag=yourtag&click=${clickId}` });
+app.get("/api/products", (req, res) => {
+  const q = (req.query.q || "").toLowerCase();
+  const items = CATALOG
+    .filter(p => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q))
+    .map(p => {
+      const stores = getStores(p);
+      return { 
+        id: p.id, 
+        name: p.name, 
+        brand: p.brand, 
+        category: p.category,
+        imageUrl: p.imageUrl,       // <-- ADD THIS
+        description: p.description, // <-- ADD THIS
+        stores, 
+        bestPrice: stores[0].price 
+      };
+    });
+  res.json({ items });
 });
 
 app.post("/api/alerts", (req, res) => {
