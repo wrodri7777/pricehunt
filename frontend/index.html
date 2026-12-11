@@ -107,7 +107,9 @@
 <div id="toast"></div>
 
 <script>
-const API = "https://pricehunt-vlco.onrender.com/api";
+const API = = window.location.hostname === "localhost" || window.location.hostname.includes("onrender") 
+  ? "/api" 
+  : "https://pricehunt-vlco.onrender.com/api";
 let activeTab = "shop";
 
 /* ---------- TABS ---------- */
