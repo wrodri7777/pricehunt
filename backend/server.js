@@ -115,25 +115,6 @@ app.get("/api/history/:id", (req, res) => {
   res.json({ productId: prod?.id, points: prod ? getHistory(prod) : [] });
 });
 
-app.get("/api/products", (req, res) => {
-  const q = (req.query.q || "").toLowerCase();
-  const items = CATALOG
-    .filter(p => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q))
-    .map(p => {
-      const stores = getStores(p);
-      return { 
-        id: p.id, 
-        name: p.name, 
-        brand: p.brand, 
-        category: p.category,
-        imageUrl: p.imageUrl,       // <-- ADD THIS
-        description: p.description, // <-- ADD THIS
-        stores, 
-        bestPrice: stores[0].price 
-      };
-    });
-  res.json({ items });
-});
 
 app.post("/api/alerts", (req, res) => {
   const { email, productId, targetPrice } = req.body;
