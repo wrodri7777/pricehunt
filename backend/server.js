@@ -18,7 +18,6 @@ const db = {
   alerts: [],
 };
 
-
 /* ---- Catalog ---- */
 const CATALOG = [
   { 
@@ -104,8 +103,16 @@ app.get("/api/products", (req, res) => {
     .filter(p => !q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q))
     .map(p => {
       const stores = getStores(p);
-      return { id: p.id, name: p.name, brand: p.brand, category: p.category,
-               stores, bestPrice: stores[0].price };
+      return { 
+        id: p.id, 
+        name: p.name, 
+        brand: p.brand, 
+        category: p.category,
+        imageUrl: p.imageUrl,
+        description: p.description,
+        stores, 
+        bestPrice: stores[0].price 
+      };
     });
   res.json({ items });
 });
@@ -115,6 +122,13 @@ app.get("/api/history/:id", (req, res) => {
   res.json({ productId: prod?.id, points: prod ? getHistory(prod) : [] });
 });
 
+app.get("/api/go/:productId/:store", (req, res) => {
+  const clickId = "clk_" + crypto.randomBytes(4).toString("hex");
+  db.clicks.set(clickId, { productId: Number(req.params.productId),
+    store: decodeURIComponent(req.params.store), ts: Date.now() });
+  const store = decodeURIComponent(req.params.store);
+  res.json({ clickId, redirect: `https://www.${store.toLowerCase().replace(" ", "")}.com/?tag=yourtag&click=${clickId}` });
+});
 
 app.post("/api/alerts", (req, res) => {
   const { email, productId, targetPrice } = req.body;
